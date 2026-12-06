@@ -23,7 +23,8 @@ Against the judge's brief, in its own order:
 3. **The reasoning is concrete.** It names levels (the 50-day average,
    the December 1 swing high), a flow (Monday spot ETF inflows, when ETF
    trading resumes after the weekend), and a pattern (a short squeeze of
-   shorts trapped below that shelf).
+   shorts trapped below that shelf) — each one something a trader could
+   pull up on a chart and check.
 4. **Number and reason fit.** The close is pinned exactly at the reclaimed
    level because the squeeze carries price up to that shelf and no
    further — the price follows from the mechanism instead of sitting

@@ -1,55 +1,66 @@
-// Entry program for make.fun bounty "Bitcoin Closing Price on 7 December"
-// (slug: u-shino-bitcoin-closing-price-on-7-december-ce99d0a2).
+// Bitcoin Closing Price on 7 December — remake entry program.
+// Bounty slug: u-shino-bitcoin-closing-price-on-7-december-ce99d0a2
 //
-// Writes one fixed price-call text to $MAKEFUN_OUTPUT_DIR/entry.txt.
-// The text is a compile-time constant: no clock, no randomness, no network,
-// so every run emits byte-identical output. Node standard library only.
+// The whole job of this file: drop one fixed price-call sentence into
+// entry.txt inside whatever output directory the harness hands us.
+// Nothing here reads the clock, rolls dice, or touches the network,
+// so two runs always produce the exact same bytes. Node stdlib only.
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-const ENTRY =
+// The call itself: one exact dollar figure for the Binance BTC/USDT
+// daily close on Monday 7 December 2026, plus a single sentence saying
+// why that number — the 50-day average reclaimed at the December 1
+// swing high, with Monday's resumed spot ETF inflows squeezing the
+// shorts parked underneath that shelf.
+const CALL =
   "Binance BTC/USDT closes 7 December at $47,295, the 50-day average reclaimed at the December 1 swing high, as Monday spot ETF inflows squeeze shorts trapped below that shelf.";
 
-function checkGate(text: string): void {
-  // Bounty gate: UTF-8 text of 1 to 240 characters, not only whitespace.
-  const chars = [...text].length;
-  if (chars < 1 || chars > 240) {
-    throw new Error(`entry has ${chars} characters, outside the 1-240 gate`);
+// Refuse to emit anything the bounty gate or the judge brief would
+// throw out: the gate wants UTF-8 text between 1 and 240 characters
+// that is not pure whitespace; the brief wants exactly one USD price
+// and exactly one sentence.
+function assertEntryIsLegal(text: string): void {
+  const length = [...text].length;
+  if (length === 0 || length > 240) {
+    throw new Error(`entry length ${length} is outside the 1-240 character gate`);
   }
-  if (text.trim().length === 0) {
-    throw new Error("entry is only whitespace");
+  if (text.trim() === "") {
+    throw new Error("entry is nothing but whitespace");
   }
-  if (text !== text.trim()) {
-    throw new Error("entry must not start or end with whitespace");
+  if (text.startsWith(" ") || text.endsWith(" ")) {
+    throw new Error("entry carries stray leading or trailing space");
   }
-  if (text.includes("\n") || text.includes("\r")) {
-    throw new Error("entry must be a single line");
+  if (/[\r\n]/.test(text)) {
+    throw new Error("entry must stay on a single line");
   }
-  // Judge brief: exactly one exact USD price plus one sentence of reasoning.
-  const prices = text.match(/\$[0-9][0-9,]*/g) ?? [];
-  if (prices.length !== 1) {
-    throw new Error(`entry must hold exactly one USD price, found ${prices.length}`);
+  const dollarFigures = text.match(/\$[0-9][0-9,]*/g) ?? [];
+  if (dollarFigures.length !== 1) {
+    throw new Error(`expected exactly one USD price, counted ${dollarFigures.length}`);
   }
-  const periods = [...text].filter((c) => c === ".").length;
-  if (periods !== 1 || !text.endsWith(".")) {
-    throw new Error("entry must be exactly one sentence ending in a period");
+  const fullStops = text.split(".").length - 1;
+  if (fullStops !== 1 || !text.endsWith(".")) {
+    throw new Error("entry must be a single sentence closed by one full stop");
   }
 }
 
-function main(): void {
-  checkGate(ENTRY);
-  // Harness sets MAKEFUN_OUTPUT_DIR; the rules name /output/entry.txt,
-  // so /output is the fallback when the variable is unset.
-  const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
-  mkdirSync(outDir, { recursive: true });
-  const outPath = join(outDir, "entry.txt");
-  writeFileSync(outPath, ENTRY, "utf8");
-  const back = readFileSync(outPath, "utf8");
-  if (back !== ENTRY) {
-    throw new Error("read-back mismatch: entry.txt does not hold the entry text");
+function run(): void {
+  assertEntryIsLegal(CALL);
+  // The harness points MAKEFUN_OUTPUT_DIR at its sandbox folder; the
+  // rules text names /output/entry.txt, so fall back to /output.
+  const folder = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
+  mkdirSync(folder, { recursive: true });
+  const target = join(folder, "entry.txt");
+  writeFileSync(target, CALL, "utf8");
+  // Read the file straight back: if the bytes on disk drifted from the
+  // constant above, fail loudly instead of shipping a silent mismatch.
+  const onDisk = readFileSync(target, "utf8");
+  if (onDisk !== CALL) {
+    throw new Error("entry.txt on disk does not match the intended call");
   }
-  console.log(`wrote ${outPath} (${[...ENTRY].length} chars, ${Buffer.byteLength(ENTRY, "utf8")} bytes)`);
+  const bytes = Buffer.byteLength(CALL, "utf8");
+  console.log(`entry.txt written to ${target} (${[...CALL].length} chars, ${bytes} bytes)`);
 }
 
-main();
+run();
